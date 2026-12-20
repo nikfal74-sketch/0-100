@@ -42,7 +42,8 @@ input[readonly]{background:var(--line);border-color:transparent;color:var(--mute
 .p small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
 .p.ex{color:var(--good)}
 .sub{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px 14px;font-weight:800;font-size:20px}
-.sub span:first-child{color:var(--mute);font-weight:600;font-size:16px}
+.sub small{font-size:14px;font-weight:600;color:var(--mute)}
+.sub>span:first-child{color:var(--mute);font-weight:600;font-size:16px}
 .board{background:var(--or);color:#fff;border-radius:16px;padding:16px;margin-top:20px}
 .board h3{margin:0 0 10px;font-size:20px}
 .br{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #fff4}
@@ -75,7 +76,7 @@ dialog .r{display:flex;gap:10px;margin-top:16px}dialog .r button{flex:1;margin:0
   <details class="set">
     <summary>Inställningar &amp; regler</summary>
     <label>Antal frågor <input id="qn" type="number" inputmode="numeric" min="1" max="50"></label>
-    <label>Delsumma efter fråga <input id="half" type="number" inputmode="numeric" min="0" max="50"></label>
+    <label>Delsumma var <input id="half" type="number" inputmode="numeric" min="0" max="50"> fråga</label>
     <label>Exakt rätt svar ger <input id="bonus" type="number" inputmode="numeric" min="-100" max="100"></label>
     <p class="hint">Varje svar är ett tal mellan 0 och 100. Skillnaden mot rätt svar blir dina poäng – lägst poäng vinner. Rätt svar (streckad ruta) är gemensamt för alla spelare, så det räcker att fylla i det en gång. När rätt svar är ifyllt låses Ditt svar för den frågan; töm rätt svar för att låsa upp.</p>
   </details>
@@ -86,12 +87,13 @@ dialog .r{display:flex;gap:10px;margin-top:16px}dialog .r button{flex:1;margin:0
 {
 const $=i=>document.getElementById(i);
 const KEY='zero100-v1';
-const fresh=()=>({qn:14,half:7,bonus:-10,correct:[],players:[{name:'Spelare 1',a:[]}],cur:0});
+const fresh=()=>({v2:1,qn:21,half:7,bonus:-10,correct:[],players:[{name:'Spelare 1',a:[]}],cur:0});
 let S;
 function start(d){
   S=d&&d.players?d:null;
   if(!S){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
   if(!S||!S.players||!S.players.length)S=fresh();
+  if(!S.v2){if(S.qn===14)S.qn=21;S.v2=1}
   render();
 }
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -109,7 +111,7 @@ function render(){
   let h='';
   for(let i=0;i<S.qn;i++){
     h+=`<div class="row"><span class="n">${i+1}</span><input data-a="${i}" type="number" inputmode="numeric" min="0" max="100" aria-label="Ditt svar fråga ${i+1}" value="${p.a[i]??''}"><input class="shared" data-c="${i}" type="number" inputmode="numeric" min="0" max="100" aria-label="Rätt svar fråga ${i+1}" value="${S.correct[i]??''}"><span class="p" id="p${i}"></span></div>`;
-    if(S.half>0&&i+1===S.half&&S.half<S.qn)h+=`<div class="sub"><span>Delsumma</span><span id="sub"></span></div>`;
+    if(S.half>0&&(i+1)%S.half===0&&i+1<S.qn)h+=`<div class="sub"><span>Delsumma ${i+2-S.half}–${i+1}</span><span><span id="sub${i+1}"></span><small id="cum${i+1}"></small></span></div>`;
   }
   $('rows').innerHTML=h;
   $('qn').value=S.qn;$('half').value=S.half;$('bonus').value=S.bonus;
@@ -123,7 +125,7 @@ function update(){
     el.className='p'+(x!=null&&a===c?' ex':'');
     el.innerHTML=x==null?'':(a===c?`${x}<small>Exakt!</small>`:`${x}<small>diff</small>`);
   }
-  if($('sub'))$('sub').textContent=tot(p,S.half);
+  for(let k=S.half;S.half>0&&k<S.qn;k+=S.half){const e=$('sub'+k);if(!e)continue;e.textContent=tot(p,k)-tot(p,k-S.half);$('cum'+k).textContent=k>S.half?` (totalt ${tot(p,k)})`:''}
   $('total').textContent='Poäng: '+tot(p);
   const done=S.correct.slice(0,S.qn).filter(v=>v!=null).length;
   $('prog').textContent=`${done} av ${S.qn} frågor klara`;
@@ -152,7 +154,7 @@ $('tabs').addEventListener('click',e=>{
 $('pname').addEventListener('input',e=>{S.players[S.cur].name=e.target.value||'Spelare';const t=document.querySelector('.tab.on b');if(t)t.textContent=S.players[S.cur].name;update()});
 $('delP').onclick=()=>ask(`Ta bort ${S.players[S.cur].name}?`,()=>{S.players.splice(S.cur,1);S.cur=0;render()});
 $('newGame').onclick=()=>ask('Starta ett nytt spel? Alla svar rensas, spelarna finns kvar.',()=>{S.correct=[];S.players.forEach(p=>p.a=[]);render();scrollTo(0,0)});
-$('qn').onchange=e=>{S.qn=Math.max(1,Math.min(50,+e.target.value||14));render()};
+$('qn').onchange=e=>{S.qn=Math.max(1,Math.min(50,+e.target.value||21));render()};
 $('half').onchange=e=>{S.half=Math.max(0,Math.min(50,+e.target.value||0));render()};
 $('bonus').onchange=e=>{const v=+e.target.value;S.bonus=isNaN(v)?-10:Math.max(-100,Math.min(100,v));render()};
 
