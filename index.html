@@ -37,6 +37,7 @@ main{max-width:720px;margin:auto;padding:16px 16px 40px}
 .n{color:var(--mute);font-weight:600;text-align:center}
 input{font:inherit;font-size:20px;font-weight:600;width:100%;min-height:46px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;padding:4px}
 input.shared{border-style:dashed}
+input[readonly]{background:var(--line);border-color:transparent;color:var(--mute)}
 .p{text-align:right;font-size:22px;font-weight:800}
 .p small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
 .p.ex{color:var(--good)}
@@ -76,7 +77,7 @@ dialog .r{display:flex;gap:10px;margin-top:16px}dialog .r button{flex:1;margin:0
     <label>Antal frågor <input id="qn" type="number" inputmode="numeric" min="1" max="50"></label>
     <label>Delsumma efter fråga <input id="half" type="number" inputmode="numeric" min="0" max="50"></label>
     <label>Exakt rätt svar ger <input id="bonus" type="number" inputmode="numeric" min="-100" max="100"></label>
-    <p class="hint">Varje svar är ett tal mellan 0 och 100. Skillnaden mot rätt svar blir dina poäng – lägst poäng vinner. Rätt svar (streckad ruta) är gemensamt för alla spelare, så det räcker att fylla i det en gång.</p>
+    <p class="hint">Varje svar är ett tal mellan 0 och 100. Skillnaden mot rätt svar blir dina poäng – lägst poäng vinner. Rätt svar (streckad ruta) är gemensamt för alla spelare, så det räcker att fylla i det en gång. När rätt svar är ifyllt låses Ditt svar för den frågan; töm rätt svar för att låsa upp.</p>
   </details>
   <p class="hint">Lägg appen på hemskärmen: öppna sidan i webbläsaren, välj <b>Dela → Lägg till på hemskärmen</b> (iPhone) eller <b>⋮ → Lägg till på startskärmen</b> (Android).</p>
 </main>
@@ -117,7 +118,8 @@ function render(){
 function update(){
   const p=S.players[S.cur];
   for(let i=0;i<S.qn;i++){
-    const a=p.a[i],c=S.correct[i],x=pts(a,c),el=$('p'+i);
+    const a=p.a[i],c=S.correct[i],x=pts(a,c),el=$('p'+i),inp=document.querySelector(`[data-a="${i}"]`);
+    inp.readOnly=c!=null;inp.title=c!=null?'Låst – töm rätt svar för att ändra':'';
     el.className='p'+(x!=null&&a===c?' ex':'');
     el.innerHTML=x==null?'':(a===c?`${x}<small>Exakt!</small>`:`${x}<small>diff</small>`);
   }
@@ -140,7 +142,7 @@ $('rows').addEventListener('input',e=>{
   update();
 });
 $('rows').addEventListener('change',e=>{const t=e.target,v=num(t.value);t.value=v??''});
-$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const all=[...document.querySelectorAll('#rows input')],i=all.indexOf(e.target);all[i+1]?.focus();e.preventDefault()}});
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const all=[...document.querySelectorAll('#rows input:not([readonly])')],i=all.indexOf(e.target);all[i+1]?.focus();e.preventDefault()}});
 $('tabs').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='addP'){S.players.push({name:'Spelare '+(S.players.length+1),a:[]});S.cur=S.players.length-1}
