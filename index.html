@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>0–100 poängräknare</title>
+<meta name="claude:search" content="En poängräknare för frågesporten 0 till 100, där varje svar är ett tal mellan 0 och 100 och skillnaden mot rätt svar blir poäng. Man fyller i spelarnas svar och rätt svar per fråga och ser delsumma, totalpoäng och topplista. Orange mobilvänlig app med flera spelare, lägsta poäng vinner.">
+<meta name="theme-color" content="#ff7a00">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8f1,#1c130b);--card:light-dark(#fff,#2a1c10);--ink:light-dark(#2a1a0c,#fbeee0);--mute:light-dark(#8a6f58,#b9a088);--or:#ff7a00;--or2:light-dark(#e86400,#ff9a3d);--line:light-dark(#f0dcc8,#4a3320);--good:light-dark(#1f8a4c,#5fd38f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--or);color:#fff;padding:14px 16px 0;position:sticky;top:0;z-index:5;box-shadow:0 2px 10px #0003}
+.top{display:flex;align-items:center;gap:10px;max-width:720px;margin:auto}
+h1{font-size:22px;font-weight:800;margin:0;flex:1;line-height:1.1}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid #ffd27a;outline-offset:2px}
+.ico{background:#fff3;color:#fff;padding:0 14px;font-weight:600}
+.tabs{display:flex;gap:6px;overflow-x:auto;max-width:720px;margin:12px auto 0;padding-bottom:10px}
+.tab{flex:none;background:#fff3;color:#fff;padding:6px 14px;border-radius:22px;display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.tab b{font-size:13px;font-weight:600}.tab span{font-size:20px;font-weight:800}
+.tab.on{background:#fff;color:var(--or2)}
+.tab.add{justify-content:center;font-weight:800;font-size:22px;padding:0 16px}
+main{max-width:720px;margin:auto;padding:16px 16px 40px}
+.score{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:8px}
+.score h2{margin:0;font-size:40px;font-weight:800;line-height:1.05}
+.score small{color:var(--mute);font-size:14px}
+.name{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.name input{flex:1;text-align:left;font-weight:600}
+.del{background:transparent;color:var(--mute);padding:0 10px;font-size:14px}
+.head,.row{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr);gap:10px;align-items:center}
+.head{color:var(--mute);font-size:13px;padding:0 10px 6px}
+.row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin-bottom:8px}
+.n{color:var(--mute);font-weight:600;text-align:center}
+input{font:inherit;font-size:20px;font-weight:600;width:100%;min-height:46px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);text-align:center;padding:4px}
+input.shared{border-style:dashed}
+.p{text-align:right;font-size:22px;font-weight:800}
+.p small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.p.ex{color:var(--good)}
+.sub{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px 14px;font-weight:800;font-size:20px}
+.sub span:first-child{color:var(--mute);font-weight:600;font-size:16px}
+.board{background:var(--or);color:#fff;border-radius:16px;padding:16px;margin-top:20px}
+.board h3{margin:0 0 10px;font-size:20px}
+.br{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0;border-top:1px solid #fff4}
+.br .bar{grid-column:2/4;height:6px;background:#fff3;border-radius:3px;overflow:hidden}.br .bar i{display:block;height:100%;background:#fff}
+.br b{font-size:20px}
+.set{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.set summary{font-weight:600;cursor:pointer;min-height:30px}
+.set label{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.set label input{width:90px}.set input[type=checkbox]{width:26px;min-height:26px}
+.hint{color:var(--mute);font-size:14px;margin-top:12px}
+.btn{background:var(--or);color:#fff;font-weight:800;padding:0 18px;margin-top:14px;width:100%}
+.btn.ghost{background:transparent;color:var(--or2);border:2px solid var(--or2)}
+dialog{border:0;border-radius:16px;padding:20px;max-width:340px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog .r{display:flex;gap:10px;margin-top:16px}dialog .r button{flex:1;margin:0}
+@media(max-width:420px){.head,.row{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) minmax(0,.75fr);gap:7px}.score h2{font-size:34px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>0–100 | Poängräknaren</h1><button class="ico" id="newGame" aria-label="Nytt spel">↻ Nytt</button></div>
+  <div class="tabs" id="tabs"></div>
+</header>
+<main>
+  <div class="score"><h2 id="total">Poäng: 0</h2><small id="prog"></small></div>
+  <div class="name"><input id="pname" aria-label="Spelarens namn" autocomplete="off"><button class="del" id="delP">Ta bort spelare</button></div>
+  <div class="head"><span></span><span>Ditt svar</span><span>Rätt svar</span><span style="text-align:right">Poäng</span></div>
+  <div id="rows"></div>
+  <div class="board" id="board"></div>
+  <details class="set">
+    <summary>Inställningar &amp; regler</summary>
+    <label>Antal frågor <input id="qn" type="number" inputmode="numeric" min="1" max="50"></label>
+    <label>Delsumma efter fråga <input id="half" type="number" inputmode="numeric" min="0" max="50"></label>
+    <label>Exakt rätt svar ger <input id="bonus" type="number" inputmode="numeric" min="-100" max="100"></label>
+    <p class="hint">Varje svar är ett tal mellan 0 och 100. Skillnaden mot rätt svar blir dina poäng – lägst poäng vinner. Rätt svar (streckad ruta) är gemensamt för alla spelare, så det räcker att fylla i det en gång.</p>
+  </details>
+  <p class="hint">Lägg appen på hemskärmen: öppna sidan i webbläsaren, välj <b>Dela → Lägg till på hemskärmen</b> (iPhone) eller <b>⋮ → Lägg till på startskärmen</b> (Android).</p>
+</main>
+<dialog id="dlg"><p id="dlgT"></p><div class="r"><button class="btn ghost" id="no">Avbryt</button><button class="btn" id="yes">Ja</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i);
+const KEY='zero100-v1';
+const fresh=()=>({qn:14,half:7,bonus:-10,correct:[],players:[{name:'Spelare 1',a:[]}],cur:0});
+let S;
+function start(d){
+  S=d&&d.players?d:null;
+  if(!S){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}}
+  if(!S||!S.players||!S.players.length)S=fresh();
+  render();
+}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const num=v=>{if(v===''||v==null)return null;const n=Math.round(+v);return isNaN(n)?null:Math.max(0,Math.min(100,n))};
+const pts=(a,c)=>a==null||c==null?null:(a===c?S.bonus:Math.abs(a-c));
+const tot=(p,upto=S.qn)=>{let s=0;for(let i=0;i<upto;i++){const x=pts(p.a[i],S.correct[i]);if(x!=null)s+=x}return s};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function render(){
+  if(S.cur>=S.players.length)S.cur=0;
+  const p=S.players[S.cur];
+  $('tabs').innerHTML=S.players.map((q,i)=>`<button class="tab${i===S.cur?' on':''}" data-i="${i}"><b>${esc(q.name)}</b><span>${tot(q)}</span></button>`).join('')+'<button class="tab add" id="addP" aria-label="Lägg till spelare">+</button>';
+  $('pname').value=p.name;
+  $('delP').hidden=S.players.length<2;
+  let h='';
+  for(let i=0;i<S.qn;i++){
+    h+=`<div class="row"><span class="n">${i+1}</span><input data-a="${i}" type="number" inputmode="numeric" min="0" max="100" aria-label="Ditt svar fråga ${i+1}" value="${p.a[i]??''}"><input class="shared" data-c="${i}" type="number" inputmode="numeric" min="0" max="100" aria-label="Rätt svar fråga ${i+1}" value="${S.correct[i]??''}"><span class="p" id="p${i}"></span></div>`;
+    if(S.half>0&&i+1===S.half&&S.half<S.qn)h+=`<div class="sub"><span>Delsumma</span><span id="sub"></span></div>`;
+  }
+  $('rows').innerHTML=h;
+  $('qn').value=S.qn;$('half').value=S.half;$('bonus').value=S.bonus;
+  update();
+}
+function update(){
+  const p=S.players[S.cur];
+  for(let i=0;i<S.qn;i++){
+    const a=p.a[i],c=S.correct[i],x=pts(a,c),el=$('p'+i);
+    el.className='p'+(x!=null&&a===c?' ex':'');
+    el.innerHTML=x==null?'':(a===c?`${x}<small>Exakt!</small>`:`${x}<small>diff</small>`);
+  }
+  if($('sub'))$('sub').textContent=tot(p,S.half);
+  $('total').textContent='Poäng: '+tot(p);
+  const done=S.correct.slice(0,S.qn).filter(v=>v!=null).length;
+  $('prog').textContent=`${done} av ${S.qn} frågor klara`;
+  document.querySelectorAll('.tab[data-i]').forEach(t=>t.querySelector('span').textContent=tot(S.players[+t.dataset.i]));
+  const rank=S.players.map(q=>({n:q.name,t:tot(q)})).sort((a,b)=>a.t-b.t);
+  const max=Math.max(1,...rank.map(r=>r.t));
+  $('board').innerHTML=`<h3>${S.players.length>1?'Topplista – lägst vinner':'Totalt'}</h3>`+rank.map((r,i)=>`<div class="br"><span>${i+1}.</span><span>${esc(r.n)}</span><b>${r.t}</b><div class="bar"><i style="width:${Math.max(0,r.t)/max*100}%"></i></div></div>`).join('');
+  save();window.claude?.hot?.snapshot?.(()=>S);
+}
+function ask(t,fn){$('dlgT').textContent=t;const d=$('dlg');$('yes').onclick=()=>{d.close();fn()};$('no').onclick=()=>d.close();d.showModal()}
+
+$('rows').addEventListener('input',e=>{
+  const t=e.target,p=S.players[S.cur];
+  if(t.dataset.a!=null)p.a[+t.dataset.a]=num(t.value);
+  if(t.dataset.c!=null)S.correct[+t.dataset.c]=num(t.value);
+  update();
+});
+$('rows').addEventListener('change',e=>{const t=e.target,v=num(t.value);t.value=v??''});
+$('rows').addEventListener('keydown',e=>{if(e.key==='Enter'){const all=[...document.querySelectorAll('#rows input')],i=all.indexOf(e.target);all[i+1]?.focus();e.preventDefault()}});
+$('tabs').addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='addP'){S.players.push({name:'Spelare '+(S.players.length+1),a:[]});S.cur=S.players.length-1}
+  else S.cur=+t.dataset.i;
+  render();
+});
+$('pname').addEventListener('input',e=>{S.players[S.cur].name=e.target.value||'Spelare';const t=document.querySelector('.tab.on b');if(t)t.textContent=S.players[S.cur].name;update()});
+$('delP').onclick=()=>ask(`Ta bort ${S.players[S.cur].name}?`,()=>{S.players.splice(S.cur,1);S.cur=0;render()});
+$('newGame').onclick=()=>ask('Starta ett nytt spel? Alla svar rensas, spelarna finns kvar.',()=>{S.correct=[];S.players.forEach(p=>p.a=[]);render();scrollTo(0,0)});
+$('qn').onchange=e=>{S.qn=Math.max(1,Math.min(50,+e.target.value||14));render()};
+$('half').onchange=e=>{S.half=Math.max(0,Math.min(50,+e.target.value||0));render()};
+$('bonus').onchange=e=>{const v=+e.target.value;S.bonus=isNaN(v)?-10:Math.max(-100,Math.min(100,v));render()};
+
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
